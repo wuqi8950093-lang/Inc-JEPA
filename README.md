@@ -8,6 +8,8 @@
 ![gpu](https://img.shields.io/badge/GPU-RTX%203080%20Laptop%2016GB-76b900)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
+📄 [Read the Paper (PDF)](results/paper_inc_jepa.pdf) | 📊 [Full Experiment Report](results/EXPERIMENT_REPORT_V2.md)
+
 > This is the bilingual project README for the public release by **Qi Wu** (Independent Researcher, 784859276@qq.com). The manuscript is currently configured for arXiv with its real-name author block (`\arxivversiontrue`); set `\arxivversionfalse` for double-blind review. Add the arXiv identifier when it is assigned.
 
 ---
