@@ -1,0 +1,481 @@
+\documentclass[11pt]{article}
+
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{booktabs, graphicx, amsmath, amssymb, hyperref}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{bm}
+\usepackage{siunitx}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{amsthm}
+\usepackage{placeins}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black,
+  pdftitle={Inc-JEPA: Incremental Counterfactual World Modeling via LLM-Guided Causal Routing and Bidirectional Latent Anchoring},
+  pdfauthor={Qi Wu}
+}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{0.35\baselineskip}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}
+\graphicspath{{./}}
+
+% ---------------------------------------------------------------------------
+% Anonymity switch.
+% arXiv version: \arxivversiontrue (current setting).
+% Double-blind conference submission: set \arxivversionfalse.
+% ---------------------------------------------------------------------------
+\newif\ifarxivversion
+\arxivversiontrue
+
+\title{\textbf{Inc-JEPA: Incremental Counterfactual World Modeling\\via LLM-Guided Causal Routing and Bidirectional Latent Anchoring}}
+\ifarxivversion
+  \author{Qi Wu\\Independent Researcher\\\texttt{784859276@qq.com}}
+\else
+  \author{Anonymous Authors\\Paper under double-blind review}
+\fi
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+World models should answer local counterfactual edits---what changes, where, and how far---without rerolling the entire future. We introduce \textbf{Inc-JEPA}, an incremental latent world model that couples a 4-bit quantized Qwen2.5-3B backbone with a bidirectional latent fill-in-the-middle (Latent-FIM) encoder and an instruction-conditioned causal impact router. A counterfactual forking dataset generated with the Push-T physics simulator provides paired baseline, isolated-perturbation (5.97\% positive), and collision (32.37\% positive) branches with object-time causal domains. Given a no-edit baseline trajectory and a branch instruction, Inc-JEPA predicts the causal impact mask and a gated residual latent field,
+$\hat{Z}=Z_{\mathrm{base}}+\sigma(M_{\mathrm{pred}})\odot\Delta Z$,
+and is trained with full-domain dynamics supervision and zero-drift regularization. Anchor representations are prefetched once and reused through an immutable KV-cache view, so a local edit decodes only a small query suffix. On 900 held-out counterfactual samples, at sequence length 1024, Inc-JEPA attains a mean warm-cache rollout latency of \textbf{106.19\,ms}---a \textbf{6.65$\times$} speedup over 706.42\,ms Global Rollout---while retaining \textbf{0.9288} query cosine, \textbf{0.8067} future causal-domain cosine, and 0.6294 causal mask IoU (0.7725 F1). The causal-router gate reduces non-causal background drift MSE by approximately \textbf{160$\times$} relative to the gate-off ablation (0.00024 vs.\ 0.03861) at virtually identical query latency. These results reveal both the promise and the current limits of editable latent world models: local causal structure is learnable and cacheable, but reliable physical counterfactuals still require careful label design, longer training, and broader simulator coverage.
+\end{abstract}
+
+\noindent\textbf{Keywords:} world models; joint-embedding predictive architectures; counterfactual reasoning; causal routing; KV-cache reuse; latent dynamics
+
+\section{Introduction}
+
+Video and world models have become a central testbed for learning physical dynamics from observation. Pixel-space and compressed-latent video diffusion systems such as Sora~\citep{openai2024sora}, Seed-World~1.0~\citep{seedworld2026}, and Atlas~\citep{atlas2026} demonstrate that large generative backbones can synthesize long, controllable visual sequences. Yet this success exposes three structural weaknesses that matter precisely when a model is used as an interactive world simulator rather than a passive sampler.
+
+\textbf{(i) Pixel-level synthesis struggles with fast dynamics.} High-motion scenes are prone to temporal aliasing---motion smear, ghosting, and unstable object boundaries---while distant or low-texture regions degrade structurally over a rollout. Such failures are commonly patched with cascaded second-stage refiners and video super-resolution (VSR) modules, which add parameters, memory, and latency without repairing the underlying dynamics. The resulting system is expensive and still does not expose an editable object-level state.
+
+\textbf{(ii) Unidirectional prediction lacks future anchors.} Autoregressive video generators condition only on past frames. When a user edits an object at time $t$, the future context that would disambiguate the edit is unavailable; the model must commit to one speculative continuation and cannot revise it with what actually happened in the suffix. This is particularly damaging for contact-rich manipulation, where a local perturbation may or may not propagate to another object.
+
+\textbf{(iii) Local edits induce global recomputation.} A standard transformer world model couples every token to the complete history. Editing one object-time region invalidates cached keys and values, forcing a full prefill and rollout. Recent video-LLM and video-diffusion systems have begun to reuse or compress KV caches~\citep{wang2026editablecontext,ji2026forcingkv}, but they do not expose a latent, object-level causal intervention that can be predicted and localized.
+
+Latent predictive models offer a principled alternative to pixel reconstruction. Joint-Embedding Predictive Architectures (JEPAs) learn representations by predicting masked targets in a learned latent space~\citep{lecun2022path,assran2023ijepa}. The V-JEPA family scales this paradigm to internet video and action-conditioned planning~\citep{assran2025vjepa2,mur2026vjepa21}; Causal-JEPA imposes object-level latent masking to discourage shortcut solutions~\citep{nam2026causaljepa}; BiJEPA enforces cycle-consistent predictability between segments~\citep{huang2026bijepa}; and Flow-JEPA replaces deterministic transition regression with conditional flow matching for robust latent dynamics~\citep{huo2026flowjepa}. Counterfactual world models have simultaneously begun to formalize interventions, either through digital-twin-conditioned video diffusion~\citep{shen2025cwmd}, contrastive counterfactual representations~\citep{zhou2026clwm}, or first-order factual corrections for JEPAs~\citep{balestriero2026cwm}. These works establish the importance of latent prediction and counterfactual reasoning, but do not provide a unified mechanism for (a) predicting a structured object-time causal impact domain from a branch instruction, (b) supervising dynamics over the entire affected region rather than only the edited tokens, and (c) reusing anchor-side computation across repeated local edits.
+
+This paper introduces \textbf{Inc-JEPA}, an incremental counterfactual world model built around three ideas. First, a \emph{counterfactual forking} dataset pairs a shared initial state and prefix with no-edit, isolated-perturbation, and collision branches; at evaluation the model receives the no-edit baseline and a branch instruction, so future anchors never reveal the target outcome. Second, an LLM-backed \emph{causal impact router} predicts an object-time mask and gates a residual latent predictor,
+$\hat{Z}=Z_{\mathrm{base}}+\sigma(M_{\mathrm{pred}})\odot\Delta Z$,
+while bidirectional Latent-FIM anchors and zero-drift regularization preserve untouched content. Third, anchor representations, anchor hidden states, and LLM key/value states are prefetched once and reused through an immutable cache view, so a local edit only runs a small query suffix.
+
+Our contributions are:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=4pt]
+    \item \textbf{A counterfactual forking task and label construction that breaks the object-ID shortcut.} The same initial Push-T state and shared prefix generate three branches; the training target is the branch future while the input anchors are the no-edit baseline. The resulting positive rates are 5.97\% for isolated perturbations and 32.37\% for collision chain reactions, matching the intended sparse/diffuse regimes.
+    \item \textbf{Inc-JEPA: instruction-conditioned causal routing with full-domain gated residual dynamics.} A QLoRA-tuned Qwen2.5-3B backbone, a bidirectional anchor/query latent-FIM module, an object-time router, and a residual predictor are trained jointly with causal BCE, full-domain Smooth-L1, and zero-drift losses.
+    \item \textbf{An incremental cache protocol and a multi-length empirical study.} At Seq=1024, warm-cache Inc-JEPA runs in 106.19\,ms, 6.65$\times$ faster than Global Rollout, while preserving strong query/future-causal cosine similarity. A gate-off ablation increases non-causal background drift MSE by roughly 160$\times$, and a full-future/no-cache variant collapses to Global-Rollout latency.
+\end{itemize}
+
+We emphasize the scope of the empirical claim: our experiments are on a simulated Push-T counterfactual benchmark with 6,000 samples and two training epochs. The paper is a controlled study of local counterfactual routing and incremental execution, not a claim of general-purpose physical reasoning at internet-video scale. Section~\ref{sec:limitations} discusses the limitations in detail.
+
+\section{Related Work}
+
+\paragraph{JEPA world models.}
+The Joint-Embedding Predictive Architecture predicts targets in representation space rather than reconstructing pixels~\citep{lecun2022path,assran2023ijepa}. V-JEPA~2 scales this recipe to internet-scale video and post-trains an action-conditioned latent world model for robot planning~\citep{assran2025vjepa2}; V-JEPA~2.1 improves dense, spatially and temporally grounded features through a dense masking objective, deep self-supervision, and multimodal tokenizers~\citep{mur2026vjepa21}. Causal-JEPA moves masking from patches to object-centric latent slots, forcing the model to infer a masked object's state from surrounding objects and yielding strong counterfactual VQA gains~\citep{nam2026causaljepa}. BiJEPA enforces cycle consistency between forward and inverse predictions to obtain symmetric representations~\citep{huang2026bijepa}. Flow-JEPA learns a stochastic latent trajectory field via conditional flow matching and improves robustness under localized visual noise~\citep{huo2026flowjepa}. Our work shares the JEPA principle that dynamics should be learned without pixel reconstruction, but differs in objective and interface: we use an LLM-backed router to predict \emph{which} object-time tokens are causally affected by an instruction-conditioned local branch, supervise the residual field over the entire causal domain, and cache anchor computation for incremental inference. Our visual encoder is a pretrained ViT-L/16; replacing it with V-JEPA~2.1 features is a natural extension.
+
+\paragraph{Counterfactual world models.}
+Counterfactual world models ask what would have happened under an intervention. CWMDT constructs structured digital twins, uses an LLM to reason over edited object relationships, and conditions a video diffusion model on the modified representation~\citep{shen2025cwmd}. CLWM augments a recurrent latent world model with hard counterfactual negatives and demonstrates gains under partial observability~\citep{zhou2026clwm}. Balestriero et al.\ prove that factual-only world models cannot identify certain counterfactual outcomes, and derive a first-order correction using factual and alternative predictions~\citep{balestriero2026cwm}. Our task is complementary and more local: we supply paired counterfactual rollouts from a physics simulator, represent a local edit as a structured branch instruction plus masked query region, and learn an explicit object-time causal mask rather than generating pixels or correcting only a final prediction. We also retain a no-edit baseline as the residual anchor, which lets the model lock unaffected background tokens.
+
+\paragraph{KV-cache reuse and incremental video models.}
+PagedAttention introduced paged key/value memory management for efficient serving of autoregressive language models~\citep{kwon2023pagedattention}. Editable Video Context extends suffix-cache reuse to video LLMs by rotating surviving keys under M-RoPE when a context segment is removed~\citep{wang2026editablecontext}. Forcing-KV compresses autoregressive video-diffusion caches using head-wise static pruning and dynamic segment-wise pruning~\citep{ji2026forcingkv}. These methods primarily address memory management or context editing in vision-language/diffusion models. Inc-JEPA instead separates an anchor prefill from a local query suffix: anchor context, hidden states, and KV states are computed once, while a branch edit only re-encodes the query region. The cache is treated as an immutable snapshot so that repeated local queries cannot accumulate stale keys and values. Our work is thus orthogonal to cache compression and could be combined with it for larger backbones.
+
+\paragraph{Pixel/latent video world models and their failure modes.}
+Sora introduced a diffusion-transformer recipe for long video generation and framed video generation as a path toward world simulation~\citep{openai2024sora}. Seed-World~1.0 is a real-time interactive world model supporting keyboard, language, and trajectory control~\citep{seedworld2026}, while Atlas is an autoregressive diffusion model that unifies view reconstruction and generation in a posed spacetime image representation~\citep{atlas2026}. These systems demonstrate the power of large generative backbones, but high-motion temporal aliasing and far-field structural degradation remain practical obstacles; cascaded refiners and super-resolution stages mitigate visual artifacts rather than providing an editable causal state. Inc-JEPA takes the opposite trade-off: it operates in a compact latent space, accepts an explicit branch instruction, and optimizes for local causal fidelity plus cache-reuse latency. We do not claim pixel-level perceptual quality comparable to these systems.
+
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Structured Latent Tokens}
+
+A video window of $T$ frames is encoded by a pretrained ViT-L/16~\citep{dosovitskiy2021vit} into patch features. Patch tokens are adaptively pooled onto a $4\times 8$ spatial grid, giving $K=32$ tokens per frame and $N=TK$ tokens per sequence. Each token $(t,k)$ carries a latent vector $z_{t,k}\in\mathbb{R}^{D}$ with $D=1024$, a time index $t\in\{0,\dots,T-1\}$, a temporal role $r_{t,k}\in\{0,1,2\}$ (prefix, edit gap, suffix), an object class $o_{t,k}\in\{0,1,2\}$ (background, pusher, block), and a branch instruction $b_{t,k}\in\{0,1\}$ (0 = isolated retreat, 1 = collision push). All latent storage is FP16; for loss computation we use the unit-normalized vector
+\begin{equation}
+    \bar z_{t,k} = \frac{z_{t,k}}{\|z_{t,k}\|_2 + \epsilon}, \qquad \epsilon=10^{-6}.
+\end{equation}
+The anchor-side input is a sum of a projected latent and learned semantic embeddings:
+\begin{equation}
+    x^{\mathrm{A}}_{t,k} = W_z\,\mathrm{LN}(z_{t,k}) + e^{\mathrm{A}}_{\mathrm{time}}(t) + e^{\mathrm{A}}_{\mathrm{role}}(r_{t,k}) + e^{\mathrm{A}}_{\mathrm{obj}}(o_{t,k}) + e^{\mathrm{A}}_{\mathrm{ins}}(b_{t,k}).
+\end{equation}
+For a query token, the latent term is replaced by a learnable mask vector $m\in\mathbb{R}^{256}$ with its own semantic embeddings:
+\begin{equation}
+    x^{\mathrm{Q}}_{t,k} = m + e^{\mathrm{A}}_{\mathrm{time}}(t) + e^{\mathrm{A}}_{\mathrm{role}}(r_{t,k}) + e^{\mathrm{A}}_{\mathrm{obj}}(o_{t,k}) + e^{\mathrm{A}}_{\mathrm{ins}}(b_{t,k}).
+\end{equation}
+The instruction embedding is intentionally applied to every token. It informs both the anchor encoder and the LLM backbone about the branch type without directly providing the contact time or causal mask.
+
+\subsection{Counterfactual Forking and Structured Causal Labels}
+
+We generate a counterfactual pair from one initial Push-T state and a shared prefix of $P$ frames. Three branches are simulated:
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=4pt]
+    \item \textbf{Baseline:} the pusher remains at a staging point; this is the no-edit trajectory $Z_{\mathrm{base}}$.
+    \item \textbf{Isolated perturbation ($b=0$):} the pusher retreats along the negative approach direction and never contacts the block.
+    \item \textbf{Collision ($b=1$):} the pusher is driven through the block center and pushes it away.
+\end{itemize}
+For $T\in\{8,16,32\}$ we use $P=T/4$, i.e., $P=2,4,8$. The first $P$ frames are identical across branches by construction. At frame $P$, the isolated and collision branches diverge from the baseline; a local query set $Q$ of 12 tokens is selected around the baseline pusher at frame $P$. The input sequence is formed by placing all $A=N-|Q|$ anchors first and the $Q$ queries last:
+\begin{equation}
+    X^{\mathrm{in}} = [X_A; X_Q], \qquad
+    X_A = \{z^{\mathrm{base}}_{t,k}: (t,k)\notin Q\}, \qquad
+    z^{\mathrm{target}}_{t,k} = z^{\mathrm{branch}}_{t,k}.
+\end{equation}
+The target for training is the branch latent field, while the input anchors and residual base remain the no-edit baseline. Consequently, no future frame in the input reveals whether the branch collides. This is the key difference from a conventional masking objective, where observed future tokens would trivialize an isolated-vs-collision decision.
+
+Let $o^{b}_{t,k}$ and $o^{\mathrm{base}}_{t,k}$ denote the object masks of branch $b$ and the baseline. For the isolated branch the causal target is
+\begin{equation}
+    M^{\mathrm{iso}}_{t,k} = \mathbf{1}\!\left[(t,k)\in Q\right] \;\lor\; \mathbf{1}\!\left[t\ge P \;\land\; o^{\mathrm{iso}}_{t,k}=\text{pusher}\right].
+\end{equation}
+The pusher is the only object directly edited, so its future trajectory is the entire causal effect. For the collision branch we additionally identify the first physical contact frame $c$ from the simulator and define
+\begin{equation}
+    M^{\mathrm{col}}_{t,k} = \mathbf{1}\!\left[(t,k)\in Q\right] \;\lor\; \mathbf{1}\!\left[t\ge P \;\land\; o^{\mathrm{col}}_{t,k}=\text{pusher}\right]
+    \;\lor\; \mathbf{1}\!\left[t\ge c \;\land\; (t,k)\in \mathcal{D}_1\!\left(B^{\mathrm{col}}_t\right)\right],
+\end{equation}
+where $B^{\mathrm{col}}_t$ is the $4\times 8$ block-cell mask at time $t$ and $\mathcal{D}_1$ is a one-cell spatial dilation (a $3\times 3$ structuring element). The dilation is an explicit \emph{propagation halo} around the struck block: it is a structural prior used to represent secondary influence and to reach the intended diffusion regime, not a minimal causal set derived from latent differences. This distinction is important when interpreting the mask metrics (Section~\ref{sec:limitations}).
+
+The resulting dataset has 3,000 pairs and 6,000 samples: 4,200 samples at Seq=256, 1,300 at Seq=512, and 500 at Seq=1024. The split is pair-disjoint (both branches of a pair stay in the same split), with 5,100 training and 900 validation samples; each sequence length has 300 validation samples. The overall positive rate is 5.97\% for isolated samples and 32.37\% for collision samples. Per length, the rates are $(7.36\%,34.37\%)$ at Seq=256, $(5.21\%,31.56\%)$ at Seq=512, and $(4.06\%,29.24\%)$ at Seq=1024.
+
+\subsection{Bidirectional Latent Fill-in-the-Middle}
+
+Why use a bidirectional encoder if the final backbone is a causal language model? The answer is that a local edit needs both prefix and suffix evidence, while incremental decoding wants queries appended after a reusable anchor prefix. Inc-JEPA separates these two requirements.
+
+Let $X_A$ and $X_Q$ be the anchor and query inputs. A two-layer bidirectional transformer encoder produces anchor context,
+\begin{equation}
+    C_A = \mathrm{BiEnc}(X_A),
+\end{equation}
+which attends over the whole anchor set, including suffix anchors after the edit. A two-layer query decoder cross-attends to $C_A$,
+\begin{equation}
+    C_Q = \mathrm{QDec}(X_Q, C_A),
+\end{equation}
+so every query sees both past and future anchor context. The LLM-side embeddings are then
+\begin{align}
+    H^{\mathrm{LLM}}_A &= W_A\,\mathrm{LN}(X_A + C_A) + e^{\mathrm{L}}_A, \\
+    H^{\mathrm{LLM}}_Q &= W_Q\,\mathrm{LN}(X_Q + C_Q) + e^{\mathrm{L}}_Q,
+\end{align}
+where $e^{\mathrm{L}}$ denotes the LLM time/role/object/instruction embeddings. The Qwen2.5-3B-Instruct backbone~\citep{qwen2024qwen25} receives the concatenation $[H^{\mathrm{LLM}}_A; H^{\mathrm{LLM}}_Q]$ in that order. Because anchors precede queries, the causal backbone can read all anchors without breaking causality. The bidirectional suffix information enters through $C_A$ and $C_Q$; we do not modify Qwen's causal attention mask. This design is a latent-space analogue of fill-in-the-middle (FIM): prefix and suffix anchors constrain a locally masked region.
+
+\subsection{LLM-Guided Causal Impact Routing and Gated Residual Dynamics}
+
+Let $H\in\mathbb{R}^{N\times d}$ be the last hidden states from the Qwen backbone. Two lightweight heads read $H$:
+\begin{align}
+    s_{t,k} &= f_{\mathrm{router}}(H_{t,k}) \in \mathbb{R}, \\
+    \Delta z_{t,k} &= f_{\Delta}(H_{t,k}) \in \mathbb{R}^{D}.
+\end{align}
+The predicted causal membership probability is $\sigma(s_{t,k})$, with $\sigma$ the logistic sigmoid. Rather than predicting an absolute latent from scratch, the dynamics head predicts a residual and gates it with the router:
+\begin{equation}
+    \hat z_{t,k} = \bar z^{\mathrm{base}}_{t,k} + \sigma(s_{t,k})\,\Delta z_{t,k}.
+    \label{eq:gated-residual}
+\end{equation}
+The gate has a clear interpretation: if the router is confident that token $(t,k)$ is outside the causal impact zone, its residual is suppressed and the token is locked to the no-edit baseline. If the router predicts a positive impact, the residual predictor is free to explain the branch's object motion. The no-router ablation replaces $\sigma(s_{t,k})$ by 1 and therefore updates every token.
+
+\subsection{Training Objective}
+
+Let $M_{t,k}\in\{0,1\}$ be the ground-truth causal target and $\hat M_{t,k}=\sigma(s_{t,k})$. We use three terms.
+
+\paragraph{Causal-domain BCE.}
+The router is trained with a positive-weighted binary cross-entropy,
+\begin{equation}
+    \mathcal{L}_{\mathrm{causal}}
+    = -\frac{1}{N}\sum_{t,k}
+    \left[
+        w_+ M_{t,k}\log \hat M_{t,k}
+        + (1-M_{t,k})\log(1-\hat M_{t,k})
+    \right],
+\end{equation}
+with $w_+=(1-\rho)/\rho\approx 4.10$, where $\rho$ is the training positive rate. The positive weighting compensates for the sparse isolated domains.
+
+\paragraph{Full-domain latent dynamics.}
+Every token with $M_{t,k}=1$---including the edit queries, future pusher trajectory, and post-contact block trajectory with its propagation halo---is supervised with a Smooth-L1 loss against the branch latent:
+\begin{equation}
+    \mathcal{L}_{\mathrm{dyn}}
+    = \frac{1}{|M|}\sum_{(t,k):M_{t,k}=1}
+    \mathrm{SmoothL1}_{\beta}\!\left(\hat z_{t,k},\, \bar z^{\mathrm{branch}}_{t,k}\right),
+\end{equation}
+where $\beta=0.1$. This is the full-domain extension over a query-only dynamics loss: the target is the entire causal field, not just the masked region.
+
+\paragraph{Zero-drift regularization.}
+For tokens with $M_{t,k}=0$, the branch should not alter the no-edit baseline. We therefore add
+\begin{equation}
+    \mathcal{L}_{\mathrm{zero}}
+    = \frac{1}{|M^c|}\sum_{(t,k):M_{t,k}=0}
+    \mathrm{SmoothL1}_{\beta}\!\left(\hat z_{t,k},\, \bar z^{\mathrm{base}}_{t,k}\right).
+\end{equation}
+The total objective is
+\begin{equation}
+    \mathcal{L} = \mathcal{L}_{\mathrm{causal}}
+    + \mathcal{L}_{\mathrm{dyn}}
+    + \lambda_{\mathrm{zero}}\mathcal{L}_{\mathrm{zero}},
+    \qquad \lambda_{\mathrm{zero}}=0.5.
+    \label{eq:total-loss}
+\end{equation}
+The zero-drift term, together with the gate in Eq.~\eqref{eq:gated-residual}, is what prevents a residual predictor from hallucinating changes in untouched background; the ablation in Section~\ref{sec:ablation} isolates this effect.
+
+\subsection{Incremental KV-Cache Reuse}
+
+Let $A$ be the number of anchors and $E=|Q|=12$ the number of query tokens. At prefill time, the model computes and stores
+\begin{equation}
+    \mathcal{C} = \left(C_A,\; H^{\mathrm{hidden}}_A,\; \{\bm{K}^{(l)}_A,\bm{V}^{(l)}_A\}_{l=1}^{L},\; s_A,\; \Delta z_A,\; \bar z^{\mathrm{base}}_A\right).
+\end{equation}
+For a new local query, the model only computes $X_Q\to C_Q\to H^{\mathrm{LLM}}_Q$, then runs the Qwen layers on the $E$ query tokens with the cached anchor key/value states (Algorithm~\ref{alg:warm}). The query outputs are concatenated with the cached anchor outputs to form full-sequence logits and predictions. A naive full rollout costs, per layer, $O((A+E)^2 d + (A+E)d^2)$ attention and projection work. After a one-time anchor prefill costing $O(A^2 d + A d^2)$, each edit costs only $O(E(A+E)d + E d^2)$ attention/projection work. Since $E=12\ll A$, the per-edit cost drops substantially at long sequences.
+
+The implementation keeps an immutable snapshot of anchor K/V tensors and constructs a fresh cache view for every query. This detail matters in modern transformers libraries, where caches can be mutated in place: passing the same cache object to repeated queries accumulates stale query entries. Our repeated-query test shows zero logit and latent difference across calls, while full-vs-cached equivalence is within 0.0079 absolute logit error (Appendix~\ref{app:cache}).
+
+\begin{algorithm}[t]
+\caption{Inc-JEPA warm-cache incremental rollout for one counterfactual edit.}
+\label{alg:warm}
+\begin{algorithmic}[1]
+\REQUIRE baseline latents $Z_{\mathrm{base}}$, mask region $Q$, instructions $b$, pretrained backbone and adapters
+\STATE Order anchors $A$ first and queries $Q$ last; build $X_A$, $X_Q$ with semantic embeddings.
+\STATE \textbf{Prefill once:} $C_A \gets \mathrm{BiEnc}(X_A)$; encode $H^{\mathrm{LLM}}_A$; run Qwen on anchors; snapshot K/V states and anchor router/residual outputs.
+\STATE \textbf{Query pass:} $C_Q \gets \mathrm{QDec}(X_Q, C_A)$; encode $H^{\mathrm{LLM}}_Q$; run Qwen on the $E$ query tokens using the immutable anchor K/V snapshot.
+\STATE Merge anchor/query logits and residual predictions via Eq.~\eqref{eq:gated-residual}; compute IoU/F1 and latent metrics against the branch target.
+\STATE \textbf{Reuse:} for repeated local queries with unchanged anchors, skip the prefill and repeat only the query pass.
+\end{algorithmic}
+\end{algorithm}
+
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Data, Training, and Evaluation Protocol}
+
+\paragraph{Data and features.}
+We generate 3,000 counterfactual pairs with the Push-T environment of \citet{florence2022ibc} via \texttt{gym-pusht}~0.1.8~\citep{gympusht}. Each pair produces a baseline, isolated, and collision trajectory. We use 6,000 branch samples in total: 5,100 for training and 900 for validation, with 300 validation samples at each of Seq=256, 512, and 1024. Frames are 96$\times$96 RGB, encoded by a ViT-L/16 backbone and pooled to a $4\times 8$ token grid with 1024-dimensional FP16 features. Figure~\ref{fig:fork} shows a representative pair: the top row is the isolated branch and the bottom row is the collision branch; the shared prefix is identical, while the collision branch pushes the block substantially.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.76\textwidth]{counterfactual_pair_preview_v2.png}
+    \caption{Counterfactual forking pair from \texttt{gym-pusht}. Rows show the isolated (top) and collision (bottom) branches at four frames spanning the edit; the two branches share the same initial state and prefix. In the isolated branch the pusher retreats and the block remains stationary; in the collision branch the pusher contacts and displaces the block. The training input always contains the no-edit baseline anchors, so the model cannot read the branch outcome from future anchors.}
+    \label{fig:fork}
+\end{figure}
+
+\paragraph{Optimization.}
+The 3B backbone is loaded in 4-bit NF4 with double quantization and BF16 compute. LoRA adapters ($r=8$, $\alpha=16$) are applied to the query, key, value, output, gate, up, and down projections~\citep{hu2022lora,dettmers2023qlora}. The anchor encoder and query decoder have width 256, two layers, four heads, and feed-forward width 512; the router and residual predictor are two-layer MLPs with hidden width 128. The model has 19.75M trainable parameters (14.97M LoRA + 4.78M incremental modules). We train for two epochs with batch size 1 and gradient accumulation of 4, using $\text{lr}=2\times 10^{-4}$, weight decay 0.01, cosine decay, and the 8-bit paged AdamW optimizer. The training set has 2,550 optimizer steps; training takes 110.53 minutes on a single RTX 3080 Laptop GPU. Gradient checkpointing is enabled automatically for Seq$>$512 and disabled for shorter sequences. Peak training memory is 8.953~GiB reserved and 8.345~GiB allocated, below the 11~GiB budget. Validation loss decreases from 0.28896 at epoch 1 to 0.22552 at epoch 2 (best 0.225519), indicating that the model is not fully converged at this budget.
+
+\paragraph{Metrics.}
+We report causal mask IoU and F1 over all $N$ tokens, plus accuracy for reference. Let $\mathrm{TP},\mathrm{FP},\mathrm{FN}$ denote true/false positives/negatives at threshold 0.5; then $\mathrm{IoU}=\mathrm{TP}/(\mathrm{TP}+\mathrm{FP}+\mathrm{FN})$ and $\mathrm{F1}=2\mathrm{TP}/(2\mathrm{TP}+\mathrm{FP}+\mathrm{FN})$. Latent fidelity is measured on three token sets, in normalized latent space: (i) \emph{Query}, the $E=12$ edited tokens; (ii) \emph{Future causal}, $\{M_{t,k}=1,t>P\}$, i.e., future pusher/block tokens in the impact zone; and (iii) \emph{Future background}, $\{M_{t,k}=0,t>P\}$, i.e., unaffected future context. For each set we report MSE and cosine similarity between $\hat z$ and the branch target. Latency is measured with CUDA events at batch size 1, BF16, after warmup. Warm-cache latency is the median of two query-only passes after a single anchor prefill; cold-cache latency includes the prefill. All models share the same checkpoint and tokenization.
+
+\paragraph{Baselines and ablations.}
+\emph{Global Rollout} runs the complete sequence through the anchor encoder and the LLM and never reuses a cache. \emph{Unidirectional} uses only prefix anchors (no suffix future anchors), no cache, and fills missing suffix logits with $-6$ and missing predictions with the baseline; it represents a conventional causal world model. \emph{Ours (cold)} prefills anchors and then runs a query pass; \emph{Ours (warm)} assumes the anchors have already been prefetched. The \emph{no-router full-future} ablation sets the gate to 1 for all tokens and runs the full sequence without cache; the \emph{gate-off warm-cache} ablation sets the gate to 1 but preserves the cache protocol. The gate-off variants therefore isolate the role of the causal router from the role of caching.
+
+\subsection{Main Results across Sequence Lengths}
+
+Table~\ref{tab:main} presents the complete comparison at Seq=256/512/1024; Figures~\ref{fig:latency} and~\ref{fig:mask} summarize the scaling behavior. Three observations stand out.
+
+\begin{table}[t]
+    \centering
+    \caption{Main comparison on 900 counterfactual validation samples (300 per sequence length). Latency is batch-1 BF16 CUDA-event mean; speedup is relative to Global Rollout. Latent MSE values are multiplied by $10^3$; each cell is MSE/Cosine. Future causal and future background are evaluated on $M_{t,k}=1$ and $M_{t,k}=0$ future tokens, respectively. The two no-router ablations use the same router logits but replace the learned gate by 1.}
+    \label{tab:main}
+    \resizebox{\textwidth}{!}{%
+    \setlength{\tabcolsep}{3.5pt}
+    \footnotesize
+    \begin{tabular}{@{}llrrrccccc@{}}
+        \toprule
+        Seq & Method & Lat. & FPS & Speedup & IoU & F1 & Query & Future causal & Future BG \\
+        \cmidrule(lr){1-10}
+        & & (ms) & & vs Global & & & MSE/Cos & MSE/Cos & MSE/Cos \\
+        \midrule
+        256 & Global Rollout & 179.19 & 5.58 & 1.00$\times$ & 0.7082 & 0.8291 & 0.127/0.9346 & 0.319/0.8350 & 0.194/0.9004 \\
+        256 & Unidirectional & 126.05 & 7.93 & 1.42$\times$ & 0.2227 & 0.3642 & 0.123/0.9371 & 0.385/0.8031 & 0.200/0.8975 \\
+        256 & Ours (cold) & 235.43 & 4.25 & 0.76$\times$ & 0.8194 & 0.9007 & 0.111/0.9426 & 0.319/0.8351 & 0.194/0.9004 \\
+        256 & Ours (warm) & 105.99 & 9.44 & 1.69$\times$ & 0.8194 & 0.9007 & 0.111/0.9426 & 0.319/0.8351 & 0.194/0.9004 \\
+        256 & Abl. no-router (full) & 180.64 & 5.54 & 0.99$\times$ & 0.8194 & 0.9007 & 0.111/0.9426 & 0.319/0.8351 & 31.741/0.4649 \\
+        256 & Abl. no-router (gate-off warm) & 105.57 & 9.47 & 1.70$\times$ & 0.8194 & 0.9007 & 0.111/0.9426 & 0.319/0.8351 & 31.741/0.4649 \\
+        \midrule
+        512 & Global Rollout & 331.93 & 3.01 & 1.00$\times$ & 0.6891 & 0.8159 & 0.147/0.9244 & 0.355/0.8160 & 0.231/0.8812 \\
+        512 & Unidirectional & 143.25 & 6.98 & 2.32$\times$ & 0.1278 & 0.2267 & 0.162/0.9194 & 0.436/0.7769 & 0.240/0.8770 \\
+        512 & Ours (cold) & 385.29 & 2.60 & 0.86$\times$ & 0.7360 & 0.8479 & 0.130/0.9331 & 0.355/0.8160 & 0.231/0.8812 \\
+        512 & Ours (warm) & 105.91 & 9.44 & 3.13$\times$ & 0.7360 & 0.8479 & 0.130/0.9331 & 0.355/0.8160 & 0.231/0.8812 \\
+        512 & Abl. no-router (full) & 333.77 & 3.00 & 0.99$\times$ & 0.7360 & 0.8479 & 0.130/0.9331 & 0.356/0.8163 & 39.005/0.4518 \\
+        512 & Abl. no-router (gate-off warm) & 105.83 & 9.45 & 3.14$\times$ & 0.7360 & 0.8479 & 0.130/0.9331 & 0.356/0.8163 & 39.015/0.4518 \\
+        \midrule
+        1024 & Global Rollout & 706.42 & 1.42 & 1.00$\times$ & 0.6139 & 0.7607 & 0.153/0.9212 & 0.374/0.8067 & 0.236/0.8786 \\
+        1024 & Unidirectional & 198.83 & 5.03 & 3.55$\times$ & 0.0699 & 0.1306 & 0.181/0.9101 & 0.447/0.7713 & 0.247/0.8737 \\
+        1024 & Ours (cold) & 767.09 & 1.30 & 0.92$\times$ & 0.6294 & 0.7725 & 0.138/0.9288 & 0.374/0.8067 & 0.236/0.8786 \\
+        1024 & Ours (warm) & 106.19 & 9.42 & 6.65$\times$ & 0.6294 & 0.7725 & 0.138/0.9288 & 0.374/0.8067 & 0.236/0.8786 \\
+        1024 & Abl. no-router (full) & 706.71 & 1.42 & 1.00$\times$ & 0.6294 & 0.7725 & 0.138/0.9288 & 0.375/0.8075 & 38.605/0.4742 \\
+        1024 & Abl. no-router (gate-off warm) & 106.31 & 9.41 & 6.64$\times$ & 0.6294 & 0.7725 & 0.138/0.9288 & 0.375/0.8075 & 38.605/0.4742 \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.96\textwidth]{latency_scaling_v2.png}
+    \caption{Latency scaling (left, log scale) and speedup relative to Global Rollout (right). Global Rollout grows from 179.19\,ms at Seq=256 to 706.42\,ms at Seq=1024, while warm-cache Inc-JEPA remains essentially flat near 106\,ms; Unidirectional is faster than Global because it drops suffix anchors but loses mask accuracy, and the gate-off warm-cache ablation has the same latency as ours while destroying background fidelity (Section~\ref{sec:ablation}).}
+    \label{fig:latency}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.86\textwidth]{mask_metrics_v2.png}
+    \caption{Causal mask IoU (left) and F1 (right) as a function of sequence length. Inc-JEPA (warm) improves over Global Rollout at every length (0.8194 vs.\ 0.7082 IoU at 256; 0.6294 vs.\ 0.6139 at 1024). Unidirectional degrades sharply because it cannot represent suffix future tokens, and all methods degrade in absolute terms as the horizon grows. The gate-off ablation does not change router logits and therefore overlaps the Ours curves in these two panels.}
+    \label{fig:mask}
+\end{figure}
+
+\paragraph{Efficiency.}
+At Seq=1024, Global Rollout takes 706.42\,ms (1.42 FPS), while warm-cache Inc-JEPA takes 106.19\,ms (9.42 FPS), a 6.65$\times$ speedup. At Seq=256 and 512, the corresponding speedups are 1.69$\times$ and 3.13$\times$. The speedup therefore grows with sequence length because anchor-side work is amortized and the query suffix has a fixed size of 12 tokens. Cold-cache Inc-JEPA is slower than Global Rollout (235.43 vs.\ 179.19\,ms at 256; 767.09 vs.\ 706.42\,ms at 1024), because it performs an anchor prefill and a query pass; the incremental gain is specifically a warm-cache property. Unidirectional is faster than Global at Seq=1024 (198.83\,ms, 3.55$\times$) but pays a severe accuracy penalty.
+
+\paragraph{Mask quality.}
+Inc-JEPA achieves 0.8194/0.9007 IoU/F1 at Seq=256, 0.7360/0.8479 at Seq=512, and 0.6294/0.7725 at Seq=1024. Global Rollout reaches 0.7082/0.8291, 0.6891/0.8159, and 0.6139/0.7607, respectively; Unidirectional collapses to 0.2227/0.3642, 0.1278/0.2267, and 0.0699/0.1306 because suffix tokens are absent from its context. Importantly, Inc-JEPA no longer reaches the trivial IoU=1.0 ceiling of an easier label design that marks every object from the edit frame onward: the no-contact/collision distinction and the collision-time-dependent block domain force the model to reason about the branch instruction and spatial dynamics. That the overall gap to Global is smaller at Seq=1024 than at Seq=256 (0.6294 vs.\ 0.6139) indicates that long-horizon counterfactual routing remains difficult.
+
+\paragraph{Latent fidelity.}
+At Seq=1024, Ours reaches 0.9288 query cosine (MSE $0.138\times10^{-3}$), 0.8067 future-causal cosine (MSE $0.374\times10^{-3}$), and 0.8786 future-background cosine (MSE $0.236\times10^{-3}$). The query cosine is the highest among all methods, and the future-causal cosine is competitive with Global Rollout (0.8067 for both) and substantially above Unidirectional (0.7713). The background region stays close to baseline, as desired. Absolute scores decrease with sequence length for all methods, which is expected as the future horizon and the number of affected tokens grow.
+
+\subsection{Isolated vs.\ Collision Diagnostics}
+\FloatBarrier
+
+Table~\ref{tab:branch} breaks down mask quality by branch type. Inc-JEPA improves isolated-branch IoU over Global Rollout by 0.4151 at Seq=256 (0.7886 vs.\ 0.3735), 0.2291 at Seq=512 (0.7106 vs.\ 0.4815), and 0.1024 at Seq=1024 (0.5926 vs.\ 0.4902). For collision chains the gains are smaller: 0.0444 at 256 (0.8262 vs.\ 0.7818), 0.0160 at 512 (0.7403 vs.\ 0.7243), and 0.0033 at 1024 (0.6346 vs.\ 0.6313). This asymmetry is informative: the isolated task is almost entirely an instruction-conditioned pusher-tracking problem, where local query routing is very effective, whereas collision requires inferring the contact frame and the block's subsequent spatial halo; Global Rollout's full attention is a strong baseline there. The ablation gate-off variant has the same router logits and thus identical mask metrics; it differs only in the residual dynamics that use those logits.
+
+\begin{table}[t]
+    \centering
+    \caption{Per-branch causal diagnostics. Latent MSE values in the collision-future column are multiplied by $10^3$. Isolated is a pusher-only intervention; collision is the harder contact-dependent regime. Cold-cache Ours and the full-future ablation are omitted from the mask columns because they share router logits with Ours warm and gate-off warm, respectively.}
+    \label{tab:branch}
+    \resizebox{\textwidth}{!}{%
+    \setlength{\tabcolsep}{4pt}
+    \footnotesize
+    \begin{tabular}{@{}llrrrrr@{}}
+        \toprule
+        Seq & Method & \multicolumn{2}{c}{Isolated} & \multicolumn{2}{c}{Collision} & Collision future \\
+        \cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-7}
+        & & IoU & F1 & IoU & F1 & MSE/Cos \\
+        \midrule
+        256 & Global Rollout & 0.3735 & 0.5439 & 0.7818 & 0.8775 & 0.330/0.8291 \\
+        256 & Unidirectional & 0.6345 & 0.7764 & 0.1350 & 0.2379 & 0.385/0.8027 \\
+        256 & Ours (warm) & 0.7886 & 0.8818 & 0.8262 & 0.9048 & 0.330/0.8291 \\
+        256 & Abl. no-router (gate-off warm) & 0.7886 & 0.8818 & 0.8262 & 0.9048 & 0.330/0.8293 \\
+        \midrule
+        512 & Global Rollout & 0.4815 & 0.6500 & 0.7243 & 0.8401 & 0.370/0.8082 \\
+        512 & Unidirectional & 0.4479 & 0.6187 & 0.0746 & 0.1388 & 0.440/0.7748 \\
+        512 & Ours (warm) & 0.7106 & 0.8308 & 0.7403 & 0.8508 & 0.370/0.8081 \\
+        512 & Abl. no-router (gate-off warm) & 0.7106 & 0.8308 & 0.7403 & 0.8508 & 0.370/0.8087 \\
+        \midrule
+        1024 & Global Rollout & 0.4902 & 0.6579 & 0.6313 & 0.7740 & 0.389/0.7989 \\
+        1024 & Unidirectional & 0.2910 & 0.4508 & 0.0397 & 0.0764 & 0.451/0.7690 \\
+        1024 & Ours (warm) & 0.5926 & 0.7442 & 0.6346 & 0.7764 & 0.389/0.7988 \\
+        1024 & Abl. no-router (gate-off warm) & 0.5926 & 0.7442 & 0.6346 & 0.7764 & 0.388/0.7999 \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\subsection{Causal Router Gate vs.\ Caching}
+\label{sec:ablation}
+\FloatBarrier
+
+Table~\ref{tab:ablation} and Figure~\ref{fig:ablation} isolate the two ingredients of Inc-JEPA's efficiency.
+At Seq=1024, removing the causal gate while keeping the warm-cache path changes the latency only from 106.19\,ms to 106.31\,ms, but raises future-background MSE from 0.00024 to 0.03861---a 163.5$\times$ increase using unrounded values (approximately 160$\times$ with the rounded numbers reported in the abstract)---and lowers future-background cosine from 0.8786 to 0.4742. Query and future-causal prediction are essentially unchanged, confirming that the gate's role is specifically to lock unaffected tokens. The full-future/no-cache ablation has the same background drift as gate-off warm-cache but its latency jumps to 706.71\,ms, essentially matching Global Rollout; this shows that the cached local-query path, not merely the gate, is responsible for the 6.65$\times$ speedup.
+
+\begin{table}[t]
+    \centering
+    \caption{Ablation of causal routing and incremental caching. Background MSE/Cosine are evaluated on future non-causal tokens; Query and Future causal MSE values are multiplied by $10^3$. The gate-off variants force $\sigma(s)=1$ in Eq.~\eqref{eq:gated-residual}; router logits and mask metrics are unchanged. Full-future/no-cache runs all tokens through the backbone without an anchor cache.}
+    \label{tab:ablation}
+    \resizebox{\textwidth}{!}{%
+    \setlength{\tabcolsep}{4pt}
+    \footnotesize
+    \begin{tabular}{@{}llrrrrrr@{}}
+        \toprule
+        Seq & Variant & BG MSE & BG Cos & Query MSE & Future causal MSE & Lat. & Speedup \\
+        \midrule
+        256 & Ours (warm) & 0.00019 & 0.9004 & 0.111 & 0.319 & 105.99 & 1.69$\times$ \\
+        256 & Abl. no-router (gate-off warm) & 0.03174 & 0.4649 & 0.111 & 0.319 & 105.57 & 1.70$\times$ \\
+        256 & Abl. no-router (full) & 0.03174 & 0.4649 & 0.111 & 0.319 & 180.64 & 0.99$\times$ \\
+        \midrule
+        512 & Ours (warm) & 0.00023 & 0.8812 & 0.130 & 0.355 & 105.91 & 3.13$\times$ \\
+        512 & Abl. no-router (gate-off warm) & 0.03901 & 0.4518 & 0.130 & 0.356 & 105.83 & 3.14$\times$ \\
+        512 & Abl. no-router (full) & 0.03901 & 0.4518 & 0.130 & 0.356 & 333.77 & 0.99$\times$ \\
+        \midrule
+        1024 & Ours (warm) & 0.00024 & 0.8786 & 0.138 & 0.374 & 106.19 & 6.65$\times$ \\
+        1024 & Abl. no-router (gate-off warm) & 0.03861 & 0.4742 & 0.138 & 0.375 & 106.31 & 6.64$\times$ \\
+        1024 & Abl. no-router (full) & 0.03861 & 0.4742 & 0.138 & 0.375 & 706.71 & 1.00$\times$ \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.99\textwidth]{ablation_v2.png}
+    \caption{Ablation on future background fidelity and latency. Left: future non-causal MSE; middle: future non-causal cosine; right: latency on a log scale. The two gate-off variants have nearly identical background errors (MSE $\approx0.0317$--$0.0390$, cosine $\approx0.45$--$0.47$), versus Ours at $0.00019$--$0.00024$ and cosine $0.88$--$0.90$. The full-future/no-cache variant loses both the gate and the cache, and its latency grows to 706.71\,ms at Seq=1024.}
+    \label{fig:ablation}
+\end{figure}
+
+The trend is consistent across lengths: the background MSE ratio between gate-off and Ours is 163.6$\times$ at Seq=256, 168.7$\times$ at Seq=512, and 163.5$\times$ at Seq=1024 using unrounded values. The gate is therefore not a cosmetic module: it is the mechanism by which the learned causal mask is turned into a no-drift guarantee for untouched context.
+
+\subsection{Qualitative Analysis}
+\FloatBarrier
+
+Figure~\ref{fig:heatmap} visualizes the causal masks for isolated and collision events at Seq=256 and Seq=1024, comparing ground truth, Inc-JEPA, and Global Rollout. The isolated rows show a narrow activation tube along the pusher path with no block activation. The collision rows show a broader field after contact: the pusher path plus the block's future trajectory and its one-cell propagation halo. Global Rollout's mask is less concentrated on isolated events at Seq=256, with off-target activation over block columns; this is consistent with its lower isolated IoU (0.3735 vs.\ 0.7886). At Seq=1024 both models smooth the halo, and the absolute IoU of both drops; the qualitative behavior matches the numerical trend.
+
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=0.96\textwidth]{causal_mask_heatmap_v2.png}
+    \caption{Causal mask heatmaps for isolated and collision branches at Seq=256 and Seq=1024. Each row: ground truth (left), Inc-JEPA predicted probability (middle), and Global Rollout predicted probability (right); the dotted line marks the first divergent frame $P$. The isolated domain stays confined to the pusher tube, while collision spreads after contact to the block and its one-cell halo. The gate-off ablation leaves router logits unchanged and is therefore not shown here; its effect is on the residual dynamics, quantified in Figure~\ref{fig:ablation}.}
+    \label{fig:heatmap}
+\end{figure}
+
+Figure~\ref{fig:loss} shows training and validation curves. The total loss decreases from a train epoch mean of 0.479 at epoch 1 to 0.195 at epoch 2, while validation decreases from 0.289 to 0.226. The causal BCE dominates; dynamics and zero-drift terms are already small after the first epoch. The validation curve is still descending at the end of epoch 2, which is consistent with the limited training budget and motivates longer runs.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.96\textwidth]{loss_curves_v2.png}
+    \caption{Training curves. Left: per-step training loss, epoch-mean training loss, and validation loss. Right: causal BCE, full-domain Smooth-L1, and zero-drift components on train and validation. Validation total loss decreases from 0.28896 to 0.22552 between the two epochs; the objective is dominated by mask BCE, with latent dynamics and zero-drift terms an order of magnitude smaller.}
+    \label{fig:loss}
+\end{figure}
+
+\FloatBarrier
+\section{Conclusion and Limitations}
+\label{sec:limitations}
+
+We presented Inc-JEPA, an incremental counterfactual latent world model that couples an LLM-backed causal router with bidirectional latent FIM and an immutable KV-cache protocol. On a physics-grounded Push-T counterfactual benchmark, Inc-JEPA learns to distinguish isolated perturbations from collision chain reactions, predicts residual latent fields over the full causal domain, and achieves a 6.65$\times$ speedup over Global Rollout at Seq=1024 (106.19\,ms vs.\ 706.42\,ms) while preserving 0.9288 query cosine and 0.8067 future-causal cosine. A gate-off ablation demonstrates that the causal router is responsible for a roughly 160$\times$ reduction in non-causal background drift MSE.
+
+The study has substantial limitations that we state explicitly:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt,topsep=4pt]
+    \item \textbf{Structural proxy labels.} The collision domain uses a one-cell spatial dilation around the struck block to represent secondary propagation. This halo was chosen to obtain the intended 20\%--35\% diffusion regime, not derived as a minimal causal set from latent differences. The reported IoU/F1 therefore measure agreement with a structured proxy, not general physical causality.
+    \item \textbf{Simulator-only distribution.} All samples come from \texttt{gym-pusht}. The appearance and dynamics differ from real Push-T videos and from realistic robot manipulation; we do not claim transfer to real-world video. Earlier real-data artifacts are a separate distribution and cannot be treated as an in-distribution comparison.
+    \item \textbf{Residual prediction scope.} The model predicts a gated residual from the no-edit baseline. Unlabeled boundary effects outside the proxy mask can be attenuated by zero drift, and MSE/Cosine are measured in a normalized latent space, not in pixels or physical units.
+    \item \textbf{Training budget.} We train for only two epochs because of the RTX 3080 Laptop budget. Validation loss is still decreasing (0.28896 to 0.22552), so the reported numbers are not converged and more epochs, larger batches, or stronger adapters may improve them.
+    \item \textbf{Latency definition.} The headline speedup is warm-cache query-only latency; cold-cache Inc-JEPA is slower than Global Rollout because it pays for anchor prefill. The cache is valid only while anchors remain unchanged; editing anchors invalidates part of the cache. Our latency measurements are from a single GPU under Windows WDDM and may vary with driver, clock, and background load.
+    \item \textbf{Baselines and statistics.} We compare against internal rollout variants on the same latent representation, not against Sora, Seed-World~1.0, Atlas, or other large pixel-space systems, which are not directly comparable under the same compute budget. We use a single random seed and one simulator; no multi-seed significance analysis is reported.
+\end{enumerate}
+
+Future work should (i) replace the ViT-L encoder with V-JEPA~2.1 and compare against full V-JEPA~2/2.1 world models; (ii) test on real Push-T, robot manipulation, and larger physics benchmarks; (iii) replace the fixed propagation halo with a learned or uncertainty-calibrated causal field; (iv) train for longer and with multiple seeds; (v) extend anchor-cache invalidation to streaming, multi-edit, and anchor-changing scenarios; and (vi) combine immutable anchor caches with KV compression methods such as Forcing-KV and Editable Video Context for larger backbones. We believe the separation of \emph{what is causally affected} from \emph{what can be reused} is a useful organizing principle for editable latent world models.
+
+\appendix
+
+\section{Implementation Details}
+\label{app:impl}
+
+\paragraph{Architecture.}
+The LLM backbone is Qwen2.5-3B-Instruct loaded in 4-bit NF4 with double quantization and BF16 compute. LoRA adapters ($r=8$, $\alpha=16$, dropout 0.05) target the query/key/value/output and gate/up/down projections. The anchor encoder is a two-layer Transformer encoder with width 256, four heads, feed-forward width 512, pre-norm, and GELU activation. The query decoder is a two-layer Transformer decoder with the same width/heads/FF, cross-attending to anchor context. The router is a two-layer MLP $2048\to128\to1$; the latent predictor is a two-layer MLP $2048\to128\to1024$. The learned mask token has width 256. The router bias is initialized to $-2$ (sigmoid $\approx0.119$), and the final latent-predictor layer is initialized with small Gaussian weights. Semantic embeddings cover time (up to 64 steps), role (3 values), object (3 values), and instruction (2 values); separate embedding tables exist for the anchor dimension and the LLM hidden dimension.
+
+\paragraph{Parameter count.}
+The frozen quantized backbone contains roughly 1.718B parameters. Trainable modules account for 19.75M parameters: 14.97M LoRA parameters and 4.78M incremental/projection parameters. The full model fits in the 8.953~GiB reserved peak of the training process.
+
+\paragraph{Optimization and mixed-length batching.}
+Batch size is 1 and gradient accumulation is 4, so each optimizer step processes four samples. Sequences of length 256, 512, and 1024 are shuffled together. For each sample, gradient checkpointing is enabled exactly when the sequence length exceeds 512; it is disabled for shorter samples. This keeps the peak activation memory below 11~GiB without paying checkpoint overhead for short sequences. We use $\mathrm{lr}=2\times10^{-4}$, cosine decay to 10\% of the peak value, 80 warmup steps, weight decay 0.01, gradient clipping at norm 1.0, and the 8-bit paged AdamW optimizer. The training objective uses a causal positive weight of 4.103 and a zero-drift weight of 0.5.
+
+\paragraph{Metrics.}
+Latent MSE is the mean squared error over all $D$ latent dimensions of the selected tokens, and cosine similarity is averaged over tokens. Both are computed on unit-normalized latents. Causal IoU/F1 use a 0.5 probability threshold. The per-branch diagnostic tables use the same definitions restricted to isolated or collision samples.
+
+\section{Cache Correctness and Controlled Checks}
+\label{app:cache}
+
+We validated the cache protocol on a synthetic Batch=1, Seq=512, BF16 input with 16 query tokens. A full forward pass and a prefill-plus-query cached forward agree to a maximum absolute logit difference of 0.0078125 and a maximum absolute latent difference of 0.0024414, both within BF16 rounding noise. Repeating the cached query twice yields exactly 0.0 maximum absolute difference in both logits and latents. The frozen-budget smoke test passes with initial total loss 2.458626 (causal BCE 2.452319, smooth-L1 0.006307), peak allocated memory 3.067~GiB, and peak reserved memory 3.271~GiB.
+
+The cache implementation snapshots anchor key/value tensors and constructs a fresh cache view per query. This was necessary because reusing a cache object directly in the current transformers implementation appends query entries in place, which causes drift over repeated queries. The cache is read-only with respect to the anchor snapshot and does not alter anchor representations; only the query suffix is recomputed.
+
+\paragraph{Reproducibility.}
+The project stores FP16 latent tensors, masks, manifests, training logs, checkpoints, and evaluation JSON/CSV artifacts. The training and evaluation are deterministic given the recorded seed (20261227) and the fixed simulator/encoder versions. The 4-bit quantized Qwen backbone and the ViT-L/16 checkpoint are loaded from local caches; the ViT-L features and simulator trajectories are generated offline. Because the data are generated by \texttt{gym-pusht}, the dataset can be regenerated without downloading raw video. The original real-data artifacts are retained separately as historical artifacts.
+
+\renewcommand{\bibfont}{\small}
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

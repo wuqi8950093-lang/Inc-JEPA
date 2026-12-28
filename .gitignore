@@ -1,0 +1,54 @@
+# ---------------------------------------------------------------------------
+# Inc-JEPA local experimental artifacts (never commit these)
+# ---------------------------------------------------------------------------
+
+# Latent datasets, raw data, and large media/tabular artifacts
+latent_data/
+raw_data/
+*.pt
+*.npy
+*.parquet
+*.mp4
+
+# Model caches and weight files
+models_cache/
+*.safetensors
+*.bin
+
+# Training checkpoints
+checkpoints/
+
+# Local staging / export directories
+github_release/
+release_staging/
+_build/
+
+# Logs and LaTeX intermediates
+*.log
+*.aux
+*.bbl
+*.blg
+*.out
+*.xdv
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Local environment files
+.env
+
+# OS / editor metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
