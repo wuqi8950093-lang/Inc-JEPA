@@ -1,0 +1,15 @@
+{
+  "status": "ok",
+  "checked_files": 89,
+  "mismatches": [],
+  "missing": [],
+  "v2_checkpoint_dirs": [
+    "checkpoint-best",
+    "checkpoint-last"
+  ],
+  "v2_checkpoint_dirs_ok": true,
+  "github_release_status_porcelain": "",
+  "new_v3_artifact_count": 107,
+  "report_exact_name_exception": "results/REPORT_V3_PHASE1.md",
+  "manifest": "D:\\Inc_JEPA_Project\\results\\v2_protected_manifest_v3.json"
+}

@@ -1,0 +1,25 @@
+{
+  "status": "ok",
+  "checked_files": 261,
+  "mismatches": [],
+  "missing": [],
+  "checkpoint_dirs": {
+    "checkpoints": [
+      "checkpoint-best",
+      "checkpoint-last"
+    ],
+    "checkpoints_v3": [
+      "checkpoint-best_v3",
+      "checkpoint-last_v3"
+    ],
+    "checkpoints_v3_p2": [
+      "checkpoint-best_v3_p2",
+      "checkpoint-last_v3_p2"
+    ]
+  },
+  "v2_checkpoint_dirs_ok": true,
+  "phase1_checkpoint_dirs_ok": true,
+  "phase2_checkpoint_dirs_ok": true,
+  "github_release_status_porcelain": "",
+  "manifest": "D:\\Inc_JEPA_Project\\results\\protected_before_benchmark_v3_bench.json"
+}

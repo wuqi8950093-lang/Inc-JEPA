@@ -1,0 +1,451 @@
+﻿{
+    "created":  "2026-12-28T23:45:13",
+    "description":  "SHA-256 snapshot of V2/read-only assets before V3 work",
+    "files":  [
+                  {
+                      "path":  ".gitignore",
+                      "size":  838,
+                      "sha256":  "8abef3cb5a3aa11b1a04460547acf6b5c72d7d7069ea8f41b1130c6c74d1ee8a"
+                  },
+                  {
+                      "path":  "checkpoints\\checkpoint-best\\adapter_config.json",
+                      "size":  1261,
+                      "sha256":  "78cb30bfa56443229939ce5425dbf14b0d3f9fab39b7f3fdd8a019a3e27764c2"
+                  },
+                  {
+                      "path":  "checkpoints\\checkpoint-best\\adapter_model.safetensors",
+                      "size":  59933632,
+                      "sha256":  "9c0c7e7e0e46a52d5b8936745b820009ac104699836eb1268835606ee72e9036"
+                  },
+                  {
+                      "path":  "checkpoints\\checkpoint-best\\config.json",
+                      "size":  866,
+                      "sha256":  "ff05cd8717deb6f79dc891b29862d547c0766892f7fa114947568724dbe7a012"
+                  },
+                  {
+                      "path":  "checkpoints\\checkpoint-best\\inc_modules.pt",
+                      "size":  9591190,
+                      "sha256":  "7e2f67cb4cc21fe88148d2feb5da8fb1eff28c0067294ed39b6d72f4701885a4"
+                  },
+                  {
+                      "path":  "checkpoints\\checkpoint-best\\meta.json",
+                      "size":  707,
+                      "sha256":  "c0401540efbc7cca4ca2dcf7ceb0e1ba824a538d90fd1d43d3dc670f1d05e361"
+                  },
+                  {
+                      "path":  "checkpoints\\checkpoint-last\\adapter_config.json",
+                      "size":  1261,
+                      "sha256":  "78cb30bfa56443229939ce5425dbf14b0d3f9fab39b7f3fdd8a019a3e27764c2"
+                  },
+                  {
+                      "path":  "checkpoints\\checkpoint-last\\adapter_model.safetensors",
+                      "size":  59933632,
+                      "sha256":  "9c0c7e7e0e46a52d5b8936745b820009ac104699836eb1268835606ee72e9036"
+                  },
+                  {
+                      "path":  "checkpoints\\checkpoint-last\\config.json",
+                      "size":  866,
+                      "sha256":  "ff05cd8717deb6f79dc891b29862d547c0766892f7fa114947568724dbe7a012"
+                  },
+                  {
+                      "path":  "checkpoints\\checkpoint-last\\inc_modules.pt",
+                      "size":  9591190,
+                      "sha256":  "7e2f67cb4cc21fe88148d2feb5da8fb1eff28c0067294ed39b6d72f4701885a4"
+                  },
+                  {
+                      "path":  "checkpoints\\checkpoint-last\\meta.json",
+                      "size":  707,
+                      "sha256":  "559cde318771902575cbea5add1e59de69ac858dc07d80a05db9ceaa2e53f85b"
+                  },
+                  {
+                      "path":  "Incremental_JEPA_Proposal.md",
+                      "size":  8470,
+                      "sha256":  "fe86b80823b1a1f1d17f9d54ba207e167c027bf529501c1d5105e5d7d1697315"
+                  },
+                  {
+                      "path":  "latent_data\\manifest_v2.json",
+                      "size":  2114935,
+                      "sha256":  "680d5ea63401d643337248625f7a69a850c7061124b3b737bb13c9385246840e"
+                  },
+                  {
+                      "path":  "latent_data\\pairs_v2.jsonl",
+                      "size":  1484426,
+                      "sha256":  "6347628f08fecfed5a47b532ddd054ff5633bf6fe96fa4f5b709a336157863f0"
+                  },
+                  {
+                      "path":  "latent_data\\samples_v2.jsonl",
+                      "size":  1404615,
+                      "sha256":  "0903fdbe65fe287f5c85b2e981d65dd2469533e9d9448c45a340bfa95c100dfb"
+                  },
+                  {
+                      "path":  "latent_data\\splits_v2.json",
+                      "size":  65231,
+                      "sha256":  "04a14b6569754f342ffc2f1275f9020bbd03f30c8a93b3f7025eac5b91c770dc"
+                  },
+                  {
+                      "path":  "LICENSE",
+                      "size":  1062,
+                      "sha256":  "9f0b1544676e8d1771b59000fe2aed6525cb7cd6efbfe4d4d629a450acc3274d"
+                  },
+                  {
+                      "path":  "README.md",
+                      "size":  19445,
+                      "sha256":  "869bb0fead73e9fb1d1f8f8d211fe7595e156f5236454d5d4df2397f1c2f1620"
+                  },
+                  {
+                      "path":  "results\\ablation_v2.png",
+                      "size":  81626,
+                      "sha256":  "fb122255a434bb9ec35718db4c8d4c89460a7000c7622b0c6c26e495bf61ce10"
+                  },
+                  {
+                      "path":  "results\\arxiv_submission.zip",
+                      "size":  864340,
+                      "sha256":  "a39618501f30486b5c9edf913740f28fe7b669d89d57744adad9bf784ee49493"
+                  },
+                  {
+                      "path":  "results\\arxiv_submission_v2.zip",
+                      "size":  860757,
+                      "sha256":  "643aa245fb789ae5aca31151f26e397c34ed1b7bd1f3d2ba3f44fc5d0db20158"
+                  },
+                  {
+                      "path":  "results\\causal_mask_heatmap.png",
+                      "size":  168380,
+                      "sha256":  "2ad90789baa3474da1bdb09ccbbc5e4a0372f8f3ef6a9cda4f34e4f9ef7495bb"
+                  },
+                  {
+                      "path":  "results\\causal_mask_heatmap_v2.png",
+                      "size":  384540,
+                      "sha256":  "a2ca885298c4c849d018a0e7f3888415014d1e3c61c1810af17776c180e5b3e4"
+                  },
+                  {
+                      "path":  "results\\counterfactual_pair_preview_v2.png",
+                      "size":  7291,
+                      "sha256":  "5cdab83c230afc179e3e1c4f4f679751cbdeeddb74b0cc884de1157fe418d198"
+                  },
+                  {
+                      "path":  "results\\evaluation_metrics.csv",
+                      "size":  1181,
+                      "sha256":  "7e5e7ff232344e306459c2100eb5a661e9a2294e5b785efb69d66c1e691f692c"
+                  },
+                  {
+                      "path":  "results\\evaluation_metrics_v2.csv",
+                      "size":  9623,
+                      "sha256":  "be2c69454e4d5482434ea4d06fb0dcd7ac1e6c0d1da2e1a691de87ddb15c525d"
+                  },
+                  {
+                      "path":  "results\\EXPERIMENT_REPORT.md",
+                      "size":  10191,
+                      "sha256":  "c0c8edb89e48927c0ea0dd7c8cd3e0b7d0aed0315db6e278f85fc6b61e7070c9"
+                  },
+                  {
+                      "path":  "results\\EXPERIMENT_REPORT_V2.md",
+                      "size":  15590,
+                      "sha256":  "8d3b5f5bd1543d7141aed0923b563a354854f25c083b6ee059a465213e3f6339"
+                  },
+                  {
+                      "path":  "results\\GITHUB_README.md",
+                      "size":  19445,
+                      "sha256":  "869bb0fead73e9fb1d1f8f8d211fe7595e156f5236454d5d4df2397f1c2f1620"
+                  },
+                  {
+                      "path":  "results\\latency_comparison.png",
+                      "size":  56486,
+                      "sha256":  "ef0ba2f814a350abe5f3d30f360519ed31d0d3f7072f06bf184a6eea761b8ef3"
+                  },
+                  {
+                      "path":  "results\\latency_samples.csv",
+                      "size":  49662,
+                      "sha256":  "9bc210819e4ddb277b724bcc540754b26fedd806b5c4ac7570e273c4f6ea40fd"
+                  },
+                  {
+                      "path":  "results\\latency_samples_v2.csv",
+                      "size":  113557,
+                      "sha256":  "75ac202542f0106c00253382dbf59d3d7c8774ef72607be87bdb54a47d9005b3"
+                  },
+                  {
+                      "path":  "results\\latency_scaling_v2.png",
+                      "size":  167451,
+                      "sha256":  "d6d38dbf11652ff16c89240b8268a220e764cc57ae73c02362187a3466c0f65b"
+                  },
+                  {
+                      "path":  "results\\loss_curves.png",
+                      "size":  111368,
+                      "sha256":  "082e86b467187ac6fd08fb1cc41ad7c5d0b7646807c20ee2142de372944435c6"
+                  },
+                  {
+                      "path":  "results\\loss_curves_v2.png",
+                      "size":  161583,
+                      "sha256":  "4f727d85b23097cd62c6710d58a113674c10b62a3111a22bd07bd3eaf35d2ddf"
+                  },
+                  {
+                      "path":  "results\\mask_metrics_v2.png",
+                      "size":  114700,
+                      "sha256":  "489ff84a7dbb01f4c1deb18f4aa1846d21c87a48c8754675b63acf59019574ca"
+                  },
+                  {
+                      "path":  "results\\mask_overlay_frame_5000.png",
+                      "size":  3245,
+                      "sha256":  "788c0f8dd309916562ef9a80cf5ccaee4769832334469d15c3b05d6edfb5ecab"
+                  },
+                  {
+                      "path":  "results\\orchestrator_console.log",
+                      "size":  453,
+                      "sha256":  "a16f15d9b6fd07b0dc4ee3795d8bf6180e954b43a6eeebd50cda6cffa3c01f53"
+                  },
+                  {
+                      "path":  "results\\orchestrator_console_v2.log",
+                      "size":  376,
+                      "sha256":  "95a92b57fd14e747acf6c9c30206051fae747ec8c5601289394725bb2e10e3ee"
+                  },
+                  {
+                      "path":  "results\\paper_inc_jepa.bbl",
+                      "size":  8607,
+                      "sha256":  "2e780cbbf8155373cb770e11fca3181d08fb333767fae6b424d3e65e67922793"
+                  },
+                  {
+                      "path":  "results\\paper_inc_jepa.bibtex.log",
+                      "size":  204,
+                      "sha256":  "76649b5d7355f7bdb0069c7fb4c53dfe50a11e4fa521413429edff09aa375b56"
+                  },
+                  {
+                      "path":  "results\\paper_inc_jepa.pdf",
+                      "size":  1070664,
+                      "sha256":  "b8c82e1b57913cbb4932fdbc6cefb536930e3945dbe8b9292f2333aa77aed674"
+                  },
+                  {
+                      "path":  "results\\paper_inc_jepa.tex",
+                      "size":  54696,
+                      "sha256":  "221ddcc6e0d3a4857f3f8f1148fee291c8bcf49d06d334c4c41161d1043d1ee5"
+                  },
+                  {
+                      "path":  "results\\paper_inc_jepa_compile.log",
+                      "size":  20285,
+                      "sha256":  "6e7669df3366a59aeab7755eecefd775d535d73c8001132b6b4310c53976d873"
+                  },
+                  {
+                      "path":  "results\\qwen_download.log",
+                      "size":  4208,
+                      "sha256":  "86173f9d91322cbe691c1592ea39217c6f6e300d8ec66d7508569f8ffc4ad17f"
+                  },
+                  {
+                      "path":  "results\\references.bib",
+                      "size":  9516,
+                      "sha256":  "a8309af67934d0e96c658493c63ef1c9695f5d0e557a4d62e443f7ad44bb0273"
+                  },
+                  {
+                      "path":  "results\\sample_frame_0.png",
+                      "size":  3273,
+                      "sha256":  "65d2fcf051b2cc1d80faa55bc4f2ecc1120359070b10054ab1d2a8561c9b7b4f"
+                  },
+                  {
+                      "path":  "results\\sample_frame_10000.png",
+                      "size":  3410,
+                      "sha256":  "03b5577d3bda5cb2f862c8b154390c13404df69eddfc18873c3fa3aca98358a2"
+                  },
+                  {
+                      "path":  "results\\sample_frame_15000.png",
+                      "size":  3019,
+                      "sha256":  "16df4b5cd22f6da9b7111e0bf6ed76a3a8f86d94a993fb29ae3e6da1a4718b97"
+                  },
+                  {
+                      "path":  "results\\sample_frame_20000.png",
+                      "size":  3931,
+                      "sha256":  "66362cbd908c723524692e291585aeabcf4d6521bd8958b8638ba058423964f5"
+                  },
+                  {
+                      "path":  "results\\sample_frame_5000.png",
+                      "size":  3471,
+                      "sha256":  "c9635d8af197acdfc9eefa87934bf8e8b59e9a15ec1f717758a9db948396fca2"
+                  },
+                  {
+                      "path":  "results\\sim_96.png",
+                      "size":  2221,
+                      "sha256":  "fc10953a7ec34e0922b4d58e15d08ddd1d71662d1c99fe6b6f58a94e0c8b88c2"
+                  },
+                  {
+                      "path":  "results\\sim_base.png",
+                      "size":  5875,
+                      "sha256":  "7bcced62cd343154428c48d29a0ef452936ca4eff906c893a8a83d86352eb5fc"
+                  },
+                  {
+                      "path":  "results\\sim_col.png",
+                      "size":  5823,
+                      "sha256":  "a8db47cbc8b9c8f9e6ea6aac9c400906efd6a0ff1058f0715f412fe56fac3d7e"
+                  },
+                  {
+                      "path":  "results\\sim_iso.png",
+                      "size":  5977,
+                      "sha256":  "1778206a3fc13d2588abeb61d542325bb3b341ccb8e640928a5b55e401278cc5"
+                  },
+                  {
+                      "path":  "results\\stage1_console.log",
+                      "size":  14804,
+                      "sha256":  "bfbc3286bcb33d53e6973b50a4c296b04979d7a707ed6bfd6c213d9d82383333"
+                  },
+                  {
+                      "path":  "results\\stage1_console_v2.log",
+                      "size":  14838,
+                      "sha256":  "5b670767ba9c595cc00f4df4183bd27af59b9388ffcbe1df35877a3413836d90"
+                  },
+                  {
+                      "path":  "results\\stage1_download.json",
+                      "size":  2405,
+                      "sha256":  "18480c63534e6b1a14def2cfa9670416d6e8d848b0a6dfbba4a16a36c63a81e5"
+                  },
+                  {
+                      "path":  "results\\stage1_smoke.json",
+                      "size":  26542,
+                      "sha256":  "1f3768858128b193cc065f13ad0bfd521ac57e22db0295291a819ab24ed3e0b6"
+                  },
+                  {
+                      "path":  "results\\stage1_smoke_v2.json",
+                      "size":  26645,
+                      "sha256":  "93f0533d49dc98a1d2210444c56e5e1111228aaf6db8d2501ac247d67e7916d9"
+                  },
+                  {
+                      "path":  "results\\stage2_console.log",
+                      "size":  20264,
+                      "sha256":  "be8b1550e4df194d8b2930f186672b68d50d961c2d492ccde5e93fdf66b4fe1e"
+                  },
+                  {
+                      "path":  "results\\stage2_console_v2.log",
+                      "size":  11374,
+                      "sha256":  "ecceca130a35b66ad900adc5db49a74d6c921e63798140cd0b5c59bb0170c488"
+                  },
+                  {
+                      "path":  "results\\stage2_extraction.json",
+                      "size":  4380,
+                      "sha256":  "bfdccfbc3b67b5bb0b74ce7dce349704a74e6af33daa0aa279f8902fd874f346"
+                  },
+                  {
+                      "path":  "results\\stage2_extraction_v2.json",
+                      "size":  3618,
+                      "sha256":  "49d5315e771aedee551fecfd0a33f2f89273f4397e453f6446f51d63032cb8a6"
+                  },
+                  {
+                      "path":  "results\\stage3_console.log",
+                      "size":  78928,
+                      "sha256":  "47bc3340e7cb36324ffc53b9bdbecbf1995f404d49b708fc1d0fabd0c69f76f8"
+                  },
+                  {
+                      "path":  "results\\stage3_console_v2.log",
+                      "size":  61774,
+                      "sha256":  "1082c73a6f7a9b75fd13c858272095ee8bced31f53727e3b9e8789692a2e9f93"
+                  },
+                  {
+                      "path":  "results\\stage3_training.json",
+                      "size":  6059,
+                      "sha256":  "97ca0083a2cdb312800418fd3cb298f3d1bdc3d9cd343f6b097540b846e70ff0"
+                  },
+                  {
+                      "path":  "results\\stage3_training_v2.json",
+                      "size":  4685,
+                      "sha256":  "456580d6861f7d4fe274cbf05fe296f5ae7eaecdc6df373dd0acc6d6ee023830"
+                  },
+                  {
+                      "path":  "results\\stage4_console.log",
+                      "size":  12756,
+                      "sha256":  "791bc332fd6618575746159e9af6655533d36e4a2b99101a3eef41bfc59cf6b3"
+                  },
+                  {
+                      "path":  "results\\stage4_console_v2.log",
+                      "size":  16656,
+                      "sha256":  "b11eb00778c4e51a429b71fced965d5a0751bb4042d9dccead293009eabfa710"
+                  },
+                  {
+                      "path":  "results\\stage4_evaluation.json",
+                      "size":  10233,
+                      "sha256":  "2ebe85229dd4f9cd34a8937fd3562cc57ffde8a7af726034fff5423fc82d5c80"
+                  },
+                  {
+                      "path":  "results\\stage4_evaluation_v2.json",
+                      "size":  103963,
+                      "sha256":  "5ad5eb55103cc46a7c61011a13562fe93d91e3de3faf9a26c5344e13092eb244"
+                  },
+                  {
+                      "path":  "results\\training_log.csv",
+                      "size":  443547,
+                      "sha256":  "69c191bf082330b54fee27b488c4ceaf662cb9a8fa7194339ce656a46f8abaa7"
+                  },
+                  {
+                      "path":  "results\\training_log_v2.csv",
+                      "size":  249420,
+                      "sha256":  "6def0519c5190d020f1777fb6084c3e4081a9e698c3dd9d3f18b170b2c49093b"
+                  },
+                  {
+                      "path":  "results\\validation_log.csv",
+                      "size":  370,
+                      "sha256":  "6d35eb6d3e01755a4978281511b27d21897ee168d6ce9ce78ea8eb8472be5e65"
+                  },
+                  {
+                      "path":  "results\\validation_log_v2.csv",
+                      "size":  240,
+                      "sha256":  "800ae0a4925b20e7eec1956f03944559b8200b982fa330c9e801760387aa5a7e"
+                  },
+                  {
+                      "path":  "results\\vit_download.log",
+                      "size":  990,
+                      "sha256":  "b44e9a26154e68ad6adc60e989226a3651b88e0a623c2ac2287f4feaf3ca7ba1"
+                  },
+                  {
+                      "path":  "src\\__pycache__\\model_inc_jepa.cpython-313.pyc",
+                      "size":  52448,
+                      "sha256":  "1d24c54dc36051db6225411abec856dbfe6197ee9de203b2b4d808151e966665"
+                  },
+                  {
+                      "path":  "src\\__pycache__\\project.cpython-313.pyc",
+                      "size":  16224,
+                      "sha256":  "54b8a4fb82f595aa30b76e504914a313e0ab9efe59cc74303fe80b09a0ef59e3"
+                  },
+                  {
+                      "path":  "src\\__pycache__\\stage1_smoke_test.cpython-313.pyc",
+                      "size":  27153,
+                      "sha256":  "6862bf1d51a050dfc74f6e4e1875282d7e159076469dec77be777a319371ca09"
+                  },
+                  {
+                      "path":  "src\\__pycache__\\stage2_extract_latents.cpython-313.pyc",
+                      "size":  47832,
+                      "sha256":  "290387a3f1af6c0a6a66e52237848e7d6909a96e5f7dc4a10abf06478ebe0e0b"
+                  },
+                  {
+                      "path":  "src\\__pycache__\\stage3_train.cpython-313.pyc",
+                      "size":  29886,
+                      "sha256":  "b35e0cfa639262c70a4fefad597d10fb11f55674ab2e263e296135204e6a6a01"
+                  },
+                  {
+                      "path":  "src\\__pycache__\\stage4_evaluate.cpython-313.pyc",
+                      "size":  75920,
+                      "sha256":  "c6b5a812bc7325ca49e4041b9ba66058a83ac18540611dbf38d4b4ed07a0c48a"
+                  },
+                  {
+                      "path":  "src\\model_inc_jepa.py",
+                      "size":  39610,
+                      "sha256":  "dc8808f3d8d8a8c287669f9fe805d955b6e2f26ab9c32b1658d4188b738acbef"
+                  },
+                  {
+                      "path":  "src\\project.py",
+                      "size":  10565,
+                      "sha256":  "767c70a412e2c53693aea3b4d3a1041758eb5148e1ad5bef267ee64eae54a56f"
+                  },
+                  {
+                      "path":  "src\\stage1_smoke_test.py",
+                      "size":  20142,
+                      "sha256":  "4cbd86e45472adb079f514bd67374138972f5ccd614ac31d125f58edd8047ee6"
+                  },
+                  {
+                      "path":  "src\\stage2_extract_latents.py",
+                      "size":  32110,
+                      "sha256":  "e5574bc875bd4de49b2e48356d4c5fe94ec7dfc01bdff742935159c11e737400"
+                  },
+                  {
+                      "path":  "src\\stage3_train.py",
+                      "size":  21107,
+                      "sha256":  "eb7802c847203aac9759381d0fec61c38466df35b090ce20438755db80629f86"
+                  },
+                  {
+                      "path":  "src\\stage4_evaluate.py",
+                      "size":  50212,
+                      "sha256":  "d1551d0d96a50333fb0c384a9b7f35339e3ccd6cb392ae845edd99249407c478"
+                  }
+              ]
+}

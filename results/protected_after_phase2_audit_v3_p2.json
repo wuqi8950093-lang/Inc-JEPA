@@ -1,0 +1,20 @@
+{
+  "status": "ok",
+  "checked_files": 196,
+  "mismatches": [],
+  "missing": [],
+  "v2_checkpoint_dirs": [
+    "checkpoint-best",
+    "checkpoint-last"
+  ],
+  "v2_checkpoint_dirs_ok": true,
+  "phase1_checkpoint_dirs": [
+    "checkpoint-best_v3",
+    "checkpoint-last_v3"
+  ],
+  "phase1_checkpoint_dirs_ok": true,
+  "github_release_status_porcelain": "",
+  "new_phase2_artifact_count": 71,
+  "report_explicit_name": "results/REPORT_V3_PHASE2_v3_p2.md",
+  "manifest": "D:\\Inc_JEPA_Project\\results\\protected_before_phase2_v3_p2.json"
+}

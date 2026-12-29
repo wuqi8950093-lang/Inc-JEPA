@@ -1,0 +1,86 @@
+{
+  "status": "ok",
+  "version": "v3.0",
+  "manifest": "D:\\Inc_JEPA_Project\\latent_data_v3\\cascading_manifest_v3.json",
+  "files": {
+    "train_t32": {
+      "latent_file": "D:\\Inc_JEPA_Project\\latent_data_v3\\cascade_train_t32_v3.pt",
+      "meta_file": "D:\\Inc_JEPA_Project\\latent_data_v3\\cascade_train_t32_meta_v3.json",
+      "size_bytes": 605729274,
+      "T": 32,
+      "seq_len": 1024,
+      "split": "train",
+      "n_base": 32,
+      "n_steps": 8
+    },
+    "train_t64": {
+      "latent_file": "D:\\Inc_JEPA_Project\\latent_data_v3\\cascade_train_t64_v3.pt",
+      "meta_file": "D:\\Inc_JEPA_Project\\latent_data_v3\\cascade_train_t64_meta_v3.json",
+      "size_bytes": 302866426,
+      "T": 64,
+      "seq_len": 2048,
+      "split": "train",
+      "n_base": 8,
+      "n_steps": 8
+    },
+    "eval_t32": {
+      "latent_file": "D:\\Inc_JEPA_Project\\latent_data_v3\\cascade_eval_t32_v3.pt",
+      "meta_file": "D:\\Inc_JEPA_Project\\latent_data_v3\\cascade_eval_t32_meta_v3.json",
+      "size_bytes": 605729261,
+      "T": 32,
+      "seq_len": 1024,
+      "split": "eval",
+      "n_base": 32,
+      "n_steps": 8
+    },
+    "eval_t64": {
+      "latent_file": "D:\\Inc_JEPA_Project\\latent_data_v3\\cascade_eval_t64_v3.pt",
+      "meta_file": "D:\\Inc_JEPA_Project\\latent_data_v3\\cascade_eval_t64_meta_v3.json",
+      "size_bytes": 605729261,
+      "T": 64,
+      "seq_len": 2048,
+      "split": "eval",
+      "n_base": 16,
+      "n_steps": 8
+    }
+  },
+  "raw_frames_persisted": false,
+  "peak_memory": {
+    "allocated_gb": 0.5743427276611328,
+    "reserved_gb": 0.609375,
+    "peak_allocated_gb": 0.9089374542236328,
+    "peak_reserved_gb": 1.0
+  },
+  "environment": {
+    "timestamp": "2026-12-28 23:51:35",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.16",
+    "executable": "C:\\Users\\wuq845688i\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+    "packages": {
+      "torch": "2.11.0+cu128",
+      "torchvision": "0.26.0+cu128",
+      "transformers": "5.20.1",
+      "peft": "0.21.2",
+      "bitsandbytes": "0.50.2",
+      "accelerate": "1.15.0",
+      "timm": "1.0.31",
+      "einops": "0.8.2",
+      "safetensors": "0.8.0",
+      "huggingface_hub": "2.5.0",
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.4",
+      "pyarrow": "27.0.0",
+      "datasets": "not-installed",
+      "av": "19.1.0"
+    },
+    "hf_home": "D:\\Inc_JEPA_Project\\models_cache",
+    "hf_endpoint": "https://huggingface.co",
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 3080 Laptop GPU",
+      "total_gb": 15.99951171875,
+      "capability": "8.6",
+      "cuda": "12.8"
+    },
+    "ram_gb": 63.86
+  }
+}

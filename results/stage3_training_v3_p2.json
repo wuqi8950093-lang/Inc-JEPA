@@ -1,0 +1,128 @@
+{
+  "status": "ok",
+  "version": "v3.0-phase2",
+  "init_phase1_checkpoint": "D:\\Inc_JEPA_Project\\checkpoints_v3\\checkpoint-best_v3",
+  "checkpoint_v3_p2_dir": "D:\\Inc_JEPA_Project\\checkpoints_v3_p2",
+  "checkpoint_dirs": [
+    "checkpoint-best_v3_p2",
+    "checkpoint-last_v3_p2"
+  ],
+  "epochs": 2,
+  "epochs_completed": 2,
+  "grad_accum": 8,
+  "batch_size": 1,
+  "optimizer": "paged_adamw_8bit (PagedAdamW8bit)",
+  "lr": 5e-05,
+  "zero_drift_weight": 0.5,
+  "pos_weight": 4.103364554943289,
+  "train_units": 616,
+  "val_units": 84,
+  "train_units_seq1024": 448,
+  "train_units_seq2048": 168,
+  "global_step": 154,
+  "best_val_loss": 0.2248187574691006,
+  "best_epoch": 2,
+  "total_seconds": 4086.351675699989,
+  "epoch_history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.2447933763773604,
+      "train_causal_bce": 0.24308887727002237,
+      "train_dynamics": 0.0016922725163484838,
+      "train_zero_drift": 2.445359834398046e-05,
+      "val": {
+        "val_loss": 0.22692772577561082,
+        "val_causal_bce": 0.22536070223542906,
+        "val_dynamics": 0.0015525570564759185,
+        "val_zero_drift": 2.89325967466019e-05,
+        "val_n": 84
+      },
+      "is_best": true,
+      "validation_seconds": 90.76982549997047,
+      "global_step": 77,
+      "peak_reserved_gb": 5.2734375
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.21663821634364785,
+      "train_causal_bce": 0.2149894385864692,
+      "train_dynamics": 0.0016359238425729336,
+      "train_zero_drift": 2.5708135941480483e-05,
+      "val": {
+        "val_loss": 0.2248187574691006,
+        "val_causal_bce": 0.22325777945419154,
+        "val_dynamics": 0.0015486918869317464,
+        "val_zero_drift": 2.457026909853864e-05,
+        "val_n": 84
+      },
+      "is_best": true,
+      "validation_seconds": 89.80869510001503,
+      "global_step": 154,
+      "peak_reserved_gb": 5.2734375
+    }
+  ],
+  "peak_memory": {
+    "allocated_gb": 2.607367992401123,
+    "reserved_gb": 2.80078125,
+    "peak_allocated_gb": 4.421602725982666,
+    "peak_reserved_gb": 5.2734375
+  },
+  "v3_p2_settings": {
+    "refresh_budget_fraction": 0.03125,
+    "refresh_max_tokens": 0,
+    "gate_threshold": 0.8,
+    "delta_rms_threshold": 0.008,
+    "rank": "gate_probability"
+  },
+  "parameter_summary": {
+    "total": 1718420546,
+    "trainable": 19747713,
+    "lora": 14966784,
+    "inc_modules": 4780929,
+    "drift_monitor": 193,
+    "v3_trainable": 19747713
+  },
+  "training_log": "D:\\Inc_JEPA_Project\\results\\training_log_v3_p2.csv",
+  "validation_log": "D:\\Inc_JEPA_Project\\results\\validation_log_v3_p2.csv",
+  "disk": {
+    "project_total_gb": 22.613,
+    "models_cache_gb": 6.893,
+    "latent_data_gb": 11.088,
+    "checkpoints_gb": 0.13,
+    "results_gb": 0.008,
+    "raw_data_gb": 0.0,
+    "drive_free_gb": 142.33
+  },
+  "environment": {
+    "timestamp": "2026-12-29 08:16:51",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.16",
+    "executable": "C:\\Users\\wuq845688i\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+    "packages": {
+      "torch": "2.11.0+cu128",
+      "torchvision": "0.26.0+cu128",
+      "transformers": "5.20.1",
+      "peft": "0.21.2",
+      "bitsandbytes": "0.50.2",
+      "accelerate": "1.15.0",
+      "timm": "1.0.31",
+      "einops": "0.8.2",
+      "safetensors": "0.8.0",
+      "huggingface_hub": "2.5.0",
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.4",
+      "pyarrow": "27.0.0",
+      "datasets": "not-installed",
+      "av": "19.1.0"
+    },
+    "hf_home": "D:\\Inc_JEPA_Project\\models_cache",
+    "hf_endpoint": "https://huggingface.co",
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 3080 Laptop GPU",
+      "total_gb": 15.99951171875,
+      "capability": "8.6",
+      "cuda": "12.8"
+    },
+    "ram_gb": 63.86
+  }
+}
