@@ -18,11 +18,15 @@ models_cache/
 # Training checkpoints
 checkpoints/
 
-# V3.0 local experimental artifacts (archived on local v3-wip branch only)
+# V3.0 local experimental artifacts (never commit)
 latent_data_v3/
 latent_data_v3_p2/
 checkpoints_v3/
 checkpoints_v3_p2/
+
+# V4.0 local experimental artifacts (never commit)
+checkpoints_v4_pixel/
+checkpoints_v4_pixel_v2/
 
 # Local staging / export directories
 github_release/

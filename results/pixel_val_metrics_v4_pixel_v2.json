@@ -1,0 +1,74 @@
+{
+  "checkpoint": "D:\\Inc_JEPA_Project\\checkpoints_v4_pixel_v2\\pixel_decoder_best_v4_pixel_v2.pt",
+  "architecture_note": "final architecture: per-frame GroupNorm inside temporal mixer (local temporal RF radius 2)",
+  "val_Ks": [
+    0,
+    1,
+    4,
+    8
+  ],
+  "batch_size": 8,
+  "metrics": {
+    "val_frames_all": 1024,
+    "val_frames_kpos": 768,
+    "val_psnr_all": 39.3441903591156,
+    "val_ssim_all": 0.9822331760078669,
+    "val_l1_all": 0.003406685778827523,
+    "val_psnr_kpos": 35.111188093821205,
+    "val_ssim_kpos": 0.9763876994450887,
+    "val_l1_kpos": 0.004403610107450125,
+    "val_psnr_from_mse_kpos": 34.55925845971793,
+    "val_psnr_from_mse_all": 35.798639641583144,
+    "copy_psnr_kpos": 48.30104955037435,
+    "copy_ssim_kpos": 0.9660607998569807,
+    "copy_l1_kpos": 0.009932386693738712,
+    "copy_psnr_from_mse_kpos": 28.934199752821254,
+    "val_changed_psnr": 16.482875718010796,
+    "copy_changed_psnr": 9.943678935368856,
+    "val_changed_l1": 0.07874400653298509,
+    "copy_changed_l1": 0.2728975633135714,
+    "changed_pixels": 1828179,
+    "val_k0_identity_l1": 0.00041591279295971617,
+    "val_k0_identity_maxabs": 2.4390258491039276,
+    "per_k": {
+      "0": {
+        "frames": 256,
+        "psnr": 52.04319715499878,
+        "ssim": 0.9997696056962013,
+        "copy_psnr": 120.0,
+        "copy_ssim": 1.0,
+        "l1": 0.00041591279295971617
+      },
+      "1": {
+        "frames": 256,
+        "psnr": 36.38350439071655,
+        "ssim": 0.9810306876897812,
+        "copy_psnr": 49.37832307815552,
+        "copy_ssim": 0.9723100289702415,
+        "l1": 0.0036101260484429076,
+        "psnr_from_mse": 35.60807765216791,
+        "copy_psnr_from_mse": 29.507857237801375
+      },
+      "4": {
+        "frames": 256,
+        "psnr": 34.3597993850708,
+        "ssim": 0.9734309986233711,
+        "copy_psnr": 47.47306823730469,
+        "copy_ssim": 0.9615607038140297,
+        "l1": 0.004931369912810624,
+        "psnr_from_mse": 34.03327758029045,
+        "copy_psnr_from_mse": 28.424824805701366
+      },
+      "8": {
+        "frames": 256,
+        "psnr": 34.59026050567627,
+        "ssim": 0.9747014120221138,
+        "copy_psnr": 48.05175733566284,
+        "copy_ssim": 0.9643116667866707,
+        "l1": 0.004669334361096844,
+        "psnr_from_mse": 34.20176010985073,
+        "copy_psnr_from_mse": 28.93726556021165
+      }
+    }
+  }
+}
